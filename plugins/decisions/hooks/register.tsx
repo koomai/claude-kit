@@ -123,7 +123,13 @@ export const compose = (open: Decision[], extra: string): string => {
 
 type Revisions = Record<string, number>
 
-export const tabKey = (name: string) => `tab:${name}`
+export const toolRowCount = (input: unknown, field: string) => {
+  const list = typeof input === 'object' && input !== null ? (input as Record<string, unknown>)[field] : undefined
+
+  return Array.isArray(list) ? list.length : 0
+}
+
+export const tabKey =(name: string) => `tab:${name}`
 export const optionKey = (id: string, at: number) => `opt:${id}:${at}`
 export const fieldKey = (base: string, revs: Revisions) => `${base}#${revs[base] ?? 0}`
 const baseOf = (key: string) => key.replace(/#\d+$/, '')
@@ -342,6 +348,22 @@ export const register: Register = on => {
 
     return moved
   }).catch(($, e, next) => (next.called ? next(e) : next(e)))
+
+  on('ui.render', { component: 'ToolUse', props: { tool: POST_TOOL } }, async ($, e, next) => {
+    if (e.props.isExpanded) return next(e)
+    const { Text } = $.ui.resolve(e)
+    const count = toolRowCount(e.props.input, 'decisions')
+
+    return <Text><Text bold>Decisions</Text><Text dimColor>{` · posting ${count} to the pane`}</Text></Text>
+  })
+
+  on('ui.render', { component: 'ToolUse', props: { tool: RESOLVE_TOOL } }, async ($, e, next) => {
+    if (e.props.isExpanded) return next(e)
+    const { Text } = $.ui.resolve(e)
+    const count = toolRowCount(e.props.input, 'ids')
+
+    return <Text><Text bold>Decisions</Text><Text dimColor>{` · resolving ${count}`}</Text></Text>
+  })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Input, Text } = $.ui.resolve(e)

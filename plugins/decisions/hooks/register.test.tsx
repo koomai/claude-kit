@@ -175,3 +175,33 @@ test('posting the same id again keeps its answer', async ($, on) => {
   expect(await stops(ui)).toEqual(ALL_STOPS)
   await ui.unmount()
 })
+
+const toolRow = (tool: string, input: Record<string, unknown>, isExpanded: boolean) => ({
+  plugin: 'decisions',
+  component: 'ToolUse',
+  requestId: 'toolu_1',
+  surface: 'terminal',
+  props: { tool_use_id: 'toolu_1', tool, input, isRunning: false, isErrored: false, isInterrupted: false, isExpanded },
+}) as const
+
+test('the post row draws a count, not the input', async ($, on) => {
+  await setup($, on)
+  const ui = await $.ui.mount(toolRow('mcp__decisions__post', { decisions: POSTED }, false) as never)
+  expect((await ui.find({ type: 'Text', text: /Decisions/ }))?.text).toBe('Decisions · posting 4 to the pane')
+  expect(await ui.find({ type: 'Text', text: /Yes or no/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the resolve row draws a count', async ($, on) => {
+  await setup($, on)
+  const ui = await $.ui.mount(toolRow('mcp__decisions__resolve', { ids: ['a', 'b'] }, false) as never)
+  expect((await ui.find({ type: 'Text', text: /Decisions/ }))?.text).toBe('Decisions · resolving 2')
+  await ui.unmount()
+})
+
+test('an expanded post row is left to the default', async ($, on) => {
+  await setup($, on)
+  const ui = await $.ui.mount(toolRow('mcp__decisions__post', { decisions: POSTED }, true) as never)
+  expect(await ui.find({ type: 'Text', text: /posting 4/ })).toBeUndefined()
+  await ui.unmount()
+})
