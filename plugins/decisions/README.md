@@ -34,7 +34,8 @@ in this section.
 3. Tell the user to restart Claude Code. The tools and `/decisions` are available only after the
    restart.
 4. Tell the user how to reach the pane: `/decisions` opens it with the keyboard in it, and Esc
-   returns to the prompt.
+   returns to the prompt. ctrl+x then x (ctrl on the first key only) closes it while it has the
+   keyboard.
 
 ### Post decisions
 
@@ -62,6 +63,8 @@ The answers come as a new message headed "Decisions from the pane". Act on each 
 - The pane opens on the right when Claude posts decisions, in fullscreen mode at 110 columns or
   wider. In a narrower terminal it waits until you run `/decisions`.
 - `/decisions` opens the pane with the keyboard in it. Esc returns to the prompt.
+- ctrl+x then x (ctrl on the first key only) closes the pane while it has the keyboard; ctrl+x then
+  tab gives it the keyboard first.
 - Number keys 1–9 switch tabs: `All`, then one per group.
 - Tab and Down move to the next control, Shift+Tab and Up to the previous one.
 - Enter on an option sets the answer and moves to its comment. Enter in a field saves it and moves

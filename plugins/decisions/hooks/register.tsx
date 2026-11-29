@@ -6,6 +6,7 @@ import type { Ask, Decision } from '../types'
 const PANE = 'decisions'
 const ALL = 'All'
 const PLUGIN = 'decisions'
+const CLOSE_HINT = 'Close: the × at the top right, or ctrl+x then x'
 const POST_TOOL = 'mcp__decisions__post'
 const RESOLVE_TOOL = 'mcp__decisions__resolve'
 
@@ -399,14 +400,16 @@ export const register: Register = on => {
 
           return (
             <Box key={`box:${decision.id}`} flexDirection="column" marginTop={1}>
-              <Text wrap="truncate-end">
-                <Text bold>
-                  {isAnswered(decision) ? '● ' : '○ '}
-                  {decision.title}
-                </Text>
-                {answer && decision.ask !== 'text' && <Text color="success"> {answer}</Text>}
-                {decision.ask !== 'text' && decision.comment?.trim() && <Text dimColor> · comment</Text>}
-              </Text>
+              <Box flexDirection="row">
+                <Text bold>{isAnswered(decision) ? '● ' : '○ '}</Text>
+                <Box flexShrink={1}>
+                  <Text wrap="wrap">
+                    <Text bold>{decision.title}</Text>
+                    {answer && decision.ask !== 'text' && <Text color="success"> {answer}</Text>}
+                    {decision.ask !== 'text' && decision.comment?.trim() && <Text dimColor> · comment</Text>}
+                  </Text>
+                </Box>
+              </Box>
               <Box flexDirection="column" paddingLeft={2}>
                 {decision.recommendation && <Text dimColor>{decision.recommendation}</Text>}
                 {options.length > 0 && (
@@ -472,6 +475,10 @@ export const register: Register = on => {
               Clear sent ({sentCount})
             </Button>
           )}
+        </Box>
+
+        <Box marginTop={1}>
+          <Text dimColor>{CLOSE_HINT}</Text>
         </Box>
       </Box>
     )

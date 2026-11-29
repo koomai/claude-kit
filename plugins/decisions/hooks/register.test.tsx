@@ -87,7 +87,8 @@ test('rule 2: a tab draws only its decisions', async ($, on) => {
 test('rule 3: an option sets the answer; the ring goes to its comment', async ($, on) => {
   const { ui } = await setup($, on)
   await ui.press({ key: 'opt:a:0' })
-  expect((await ui.find({ type: 'Text', text: /Yes or no\?/ }))?.text).toContain('● Yes or no? Yes')
+  expect((await ui.find({ type: 'Text', text: /Yes or no?/ }))?.text).toContain('Yes or no? Yes')
+  expect(await ui.find({ type: 'Text', text: /^● $/ })).toBeDefined()
   expect(targetAfterPick('a', NO_REVS)).toBe('cmt:a#0')
   await ui.unmount()
 })
@@ -203,5 +204,19 @@ test('an expanded post row is left to the default', async ($, on) => {
   await setup($, on)
   const ui = await $.ui.mount(toolRow('mcp__decisions__post', { decisions: POSTED }, true) as never)
   expect(await ui.find({ type: 'Text', text: /posting 4/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the pane ends with how to close it', async ($, on) => {
+  const { ui } = await setup($, on)
+  expect((await ui.find({ type: 'Text', text: /^Close:/ }))?.text).toBe('Close: the × at the top right, or ctrl+x then x')
+  await ui.unmount()
+})
+
+test('a long title wraps instead of being cut off', async ($, on) => {
+  const { ui } = await setup($, on)
+  const title = 'Which fields stay on Sign Up? A: email, password, where you would love to go, names last'
+  await callTool($, { tool: 'mcp__decisions__post', decisions: [{ id: 'long', title, ask: 'yesno' }] })
+  expect((await ui.find({ type: 'Text', text: /names last/ }))?.text).toContain(title)
   await ui.unmount()
 })
