@@ -6,6 +6,7 @@ import type { Ask, Decision } from '../types'
 const PANE = 'decisions'
 const ALL = 'All'
 const PLUGIN = 'decisions'
+const MAX_FIELD_ROWS = 6
 const CLOSE_HINT = 'Close: the × at the top right, or ctrl+x then x'
 const POST_TOOL = 'mcp__decisions__post'
 const RESOLVE_TOOL = 'mcp__decisions__resolve'
@@ -130,7 +131,10 @@ export const toolRowCount = (input: unknown, field: string) => {
   return Array.isArray(list) ? list.length : 0
 }
 
-export const tabKey =(name: string) => `tab:${name}`
+export const fieldRows = (text: string, columns: number, min = 1) =>
+  Math.min(MAX_FIELD_ROWS, Math.max(min, Math.ceil((text.length + 1) / Math.max(10, columns))))
+
+export const tabKey = (name: string) => `tab:${name}`
 export const optionKey = (id: string, at: number) => `opt:${id}:${at}`
 export const fieldKey = (base: string, revs: Revisions) => `${base}#${revs[base] ?? 0}`
 const baseOf = (key: string) => key.replace(/#\d+$/, '')
@@ -372,6 +376,7 @@ export const register: Register = on => {
     const sentCount = list.length - open.length
     const width = Math.max(20, e.props.bodyColumns)
     const noteKey = fieldKey(NOTE, revs)
+    const noteText = await read($, note)
 
     return (
       <Box flexDirection="column" width={width}>
@@ -429,7 +434,7 @@ export const register: Register = on => {
                   <Input
                     key={answerKey}
                     label="Answer"
-                    rows={2}
+                    rows={fieldRows(decision.answer ?? '', width - 2 - 'Answer: '.length, 2)}
                     value={decision.answer ?? ''}
                     submitLabel="save"
                     onInput={value => onFieldInput($, answerKey, value)}
@@ -440,6 +445,7 @@ export const register: Register = on => {
                     key={commentKey}
                     label="Comment"
                     placeholder="optional"
+                    rows={fieldRows(decision.comment ?? '', width - 2 - 'Comment: '.length)}
                     value={decision.comment ?? ''}
                     submitLabel="save"
                     onInput={value => onFieldInput($, commentKey, value)}
@@ -456,7 +462,8 @@ export const register: Register = on => {
             <Input
               key={noteKey}
               label="Anything else"
-              value={await read($, note)}
+              rows={fieldRows(noteText, width - 'Anything else: '.length)}
+              value={noteText}
               submitLabel="save"
               onInput={value => onFieldInput($, noteKey, value)}
               onSubmit={value => onFieldSubmit($, noteKey, value)}

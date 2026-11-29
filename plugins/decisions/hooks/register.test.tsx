@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import type { Decision } from '../types'
-import { ringTarget, stopAfter, stopsOf, targetAfterField, targetAfterPick } from './register'
+import { fieldRows, ringTarget, stopAfter, stopsOf, targetAfterField, targetAfterPick } from './register'
 
 const PANE = {
   plugin: 'decisions',
@@ -219,4 +219,13 @@ test('a long title wraps instead of being cut off', async ($, on) => {
   await callTool($, { tool: 'mcp__decisions__post', decisions: [{ id: 'long', title, ask: 'yesno' }] })
   expect((await ui.find({ type: 'Text', text: /names last/ }))?.text).toContain(title)
   await ui.unmount()
+})
+
+test('a field grows a row for each line of text, up to six', () => {
+  expect(fieldRows('', 40)).toBe(1)
+  expect(fieldRows('x'.repeat(39), 40)).toBe(1)
+  expect(fieldRows('x'.repeat(40), 40)).toBe(2)
+  expect(fieldRows('x'.repeat(100), 40)).toBe(3)
+  expect(fieldRows('x'.repeat(1000), 40)).toBe(6)
+  expect(fieldRows('', 40, 2)).toBe(2)
 })
