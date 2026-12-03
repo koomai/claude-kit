@@ -24,7 +24,7 @@ Top to bottom, for the tab on show:
      Information rows have none.
    - Comment field. A `text` decision has none: its Answer field is the comment.
 3. `Anything else` field.
-4. `Send answers`, then `Clear sent` when anything was sent.
+4. `Send answers`, then `Clear` while the pane holds any decision, open or sent.
 
 A stop is a tab, an option, a field or a button. The order of stops is the order above.
 
@@ -46,6 +46,8 @@ A stop is a tab, an option, a field or a button. The order of stops is the order
 11. **Esc** returns to the prompt. What was typed is already saved.
 12. A post or resolve from Claude never moves the ring. It returns to the stop it was on, or to the
     first tab when that stop's decision was removed.
+13. **Enter on `Clear`**, or `c`, removes every decision, open and sent, and empties `Anything
+    else`. Nothing is sent to Claude.
 
 ## Sending
 

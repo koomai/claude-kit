@@ -31,7 +31,7 @@ const ALL_STOPS = [
   'ans:b#0',
   'cmt:c#0',
   'opt:d:0', 'opt:d:1', 'opt:d:2', 'cmt:d#0',
-  'note#0', 'send',
+  'note#0', 'send', 'clear',
 ]
 
 type Engine = Parameters<TestBody>[0]
@@ -79,7 +79,7 @@ test('rule 2: a tab draws only its decisions', async ($, on) => {
     'tab:All', 'tab:G1', 'tab:G2',
     'cmt:c#0',
     'opt:d:0', 'opt:d:1', 'opt:d:2', 'cmt:d#0',
-    'note#0', 'send',
+    'note#0', 'send', 'clear',
   ])
   await ui.unmount()
 })
@@ -228,4 +228,15 @@ test('a field grows a row for each line of text, up to six', () => {
   expect(fieldRows('x'.repeat(100), 40)).toBe(3)
   expect(fieldRows('x'.repeat(1000), 40)).toBe(6)
   expect(fieldRows('', 40, 2)).toBe(2)
+})
+
+test('rule 13: Clear empties the pane and sends nothing', async ($, on) => {
+  const { ui, submitted } = await setup($, on)
+  await ui.press({ key: 'opt:a:0' })
+  await ui.input({ key: 'note#0', text: 'skip these' })
+  await ui.press({ key: 'clear' })
+  expect(submitted).toEqual([])
+  expect(await stops(ui)).toEqual([])
+  expect(await ui.find({ type: 'Text', text: /No open decisions/ })).toBeDefined()
+  await ui.unmount()
 })

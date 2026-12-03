@@ -164,8 +164,7 @@ const decisionStops = (decision: Decision, revs: Revisions) =>
 export const stopsOf = (tabs: string[], shown: Decision[], revs: Revisions, hasSent: boolean) => [
   ...tabs.map(tabKey),
   ...shown.flatMap(decision => decisionStops(decision, revs)),
-  ...(tabs.length > 0 ? [fieldKey(NOTE, revs), 'send'] : []),
-  ...(hasSent ? ['clear'] : []),
+  ...(tabs.length > 0 ? [fieldKey(NOTE, revs), 'send', 'clear'] : hasSent ? ['clear'] : []),
 ]
 
 const view = async ($: EngineInterface) => {
@@ -266,8 +265,9 @@ const showTab = async ($: EngineInterface, name: string) => {
   await focusOn($, tabKey(name))
 }
 
-const clearSent = async ($: EngineInterface) => {
-  await update($, decisions, all => all.filter(one => one.status === 'open'))
+const clearAll = async ($: EngineInterface) => {
+  await update($, decisions, () => [])
+  await update($, note, () => '')
   const { stops } = await view($)
   if (stops[0]) await focusOn($, stops[0])
 }
@@ -373,7 +373,6 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Input, Text } = $.ui.resolve(e)
     const { list, open, active, shown, tabs, revs } = await view($)
-    const sentCount = list.length - open.length
     const width = Math.max(20, e.props.bodyColumns)
     const noteKey = fieldKey(NOTE, revs)
     const noteText = await read($, note)
@@ -477,9 +476,9 @@ export const register: Register = on => {
               Send answers ({open.filter(isAnswered).length}/{open.length})
             </Button>
           )}
-          {sentCount > 0 && (
-            <Button key="clear" hotkey="x" onPress={() => clearSent($)}>
-              Clear sent ({sentCount})
+          {list.length > 0 && (
+            <Button key="clear" hotkey="c" onPress={() => clearAll($)}>
+              Clear
             </Button>
           )}
         </Box>

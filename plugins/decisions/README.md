@@ -70,7 +70,8 @@ The answers come as a new message headed "Decisions from the pane". Act on each 
 - Enter on an option sets the answer and moves to its comment. Enter in a field saves it and moves
   to the next decision.
 - `s` sends your answers to Claude as a prompt headed "Decisions from the pane". Answered decisions
-  move to Sent; unanswered ones stay open. `x` clears the sent ones.
+  move to Sent; unanswered ones stay open.
+- `c` (`Clear`) empties the pane without sending anything, for questions you want to skip.
 
 [`SPEC.md`](SPEC.md) lists every key's behaviour, and `hooks/register.test.tsx` checks it.
 
