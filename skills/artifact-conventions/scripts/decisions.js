@@ -174,7 +174,9 @@
     const sendNote = document.createElement('span');
     sendNote.className = 'progress';
     sendNote.setAttribute('aria-live', 'polite');
-    submit.append(send, button, progress, sendNote);
+    const sentNote = document.createElement('span');
+    sentNote.className = 'progress sent';
+    submit.append(send, button, progress, sendNote, sentNote);
 
     const fallback = document.createElement('textarea');
     fallback.className = 'fallback';
@@ -183,6 +185,7 @@
     fallback.setAttribute('aria-label', 'Answers to copy');
 
     form.append(general, submit, fallback);
+    generalArea.addEventListener('input', () => update());
     (table.closest('.table-wrap') || table).after(form);
 
     const needsAnswer = row => row.ask !== 'none';
@@ -193,6 +196,30 @@
       const asked = rows.filter(needsAnswer);
       const done = asked.filter(isAnswered).length;
       progress.textContent = `${done} of ${asked.length} answered`;
+      showSent();
+    }
+
+    function lastSent() {
+      try {
+        const record = JSON.parse(store.read('sent'));
+        return record && typeof record.at === 'string' && typeof record.text === 'string' ? record : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function showSent() {
+      const record = lastSent();
+      send.disabled = false;
+      send.textContent = record ? 'Send to Claude again' : 'Send to Claude';
+      if (!record) {
+        sentNote.textContent = '';
+        return;
+      }
+      const when = new Date(record.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      sentNote.textContent = record.text === compose(false)
+        ? `Sent to Claude ${when}. Claude replies in the comment thread on this table.`
+        : `Sent to Claude ${when}. Your answers have changed since.`;
     }
 
     function compose(withRecommendations = true) {
@@ -273,7 +300,8 @@
       try {
         const anchor = await comments.anchorFor(table);
         await comments.sendToClaude({ anchor, text: output });
-        sendNote.textContent = 'Sent. Claude replies in the comment thread on this table.';
+        store.write('sent', JSON.stringify({ at: new Date().toISOString(), text: output }));
+        sendNote.textContent = '';
       } catch (error) {
         const code = error?.code;
         if (SEND_OFF_CODES.includes(code)) {
@@ -290,7 +318,7 @@
           }[code] || 'Sending failed. Check the comment thread before sending again, or use Copy.';
         }
       } finally {
-        send.disabled = false;
+        showSent();
       }
     });
 

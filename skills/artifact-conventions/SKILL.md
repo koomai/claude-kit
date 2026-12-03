@@ -171,8 +171,10 @@ Every row also gets an optional comment, and the form ends with "Anything else" 
   lists each decision with its recommendation, the answer ("No answer" when blank) and any comment.
   When the browser blocks the copy, the text appears selected in a textarea for a keyboard copy.
 
-A note beside the buttons says why Send is missing or why a send failed. Answers are kept in the
-viewer's `localStorage` as an unsent draft only.
+A note beside the buttons says why Send is missing or why a send failed. After a send, the note
+says when the answers were sent, and whether they have changed since; the button reads **Send to
+Claude again**. Answers and the time of the last send are kept in the viewer's `localStorage`, so
+they show in the same browser only.
 
 Mark rows that need an answer visibly (a tinted row or a status pill), and say above the table that
 the reader answers here and sends or copies the result back.
