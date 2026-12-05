@@ -51,6 +51,8 @@ A stop is a tab, an option, a field or a button. The order of stops is the order
 
 ## Sending
 
-`Send answers (n/m)` counts the answered decisions out of the open ones. Sending submits every open
-decision as a prompt headed "Decisions from the pane"; an unanswered one reads "No answer". Answered
-decisions move to Sent and leave the list. Unanswered ones stay open.
+`Send answers (n/m)` counts the answered decisions out of the open ones. Sending submits a prompt headed
+"Decisions from the pane" that holds only the decisions with an answer or a comment, then
+`Anything else`, then one line counting the unanswered decisions that stay open. Answered decisions
+move to Sent and leave the list. Unanswered ones stay open. With nothing answered, commented or
+written in `Anything else`, Send sends nothing and says so.

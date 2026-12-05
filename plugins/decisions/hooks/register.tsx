@@ -7,6 +7,7 @@ const PANE = 'decisions'
 const ALL = 'All'
 const PLUGIN = 'decisions'
 const MAX_FIELD_ROWS = 6
+const SUBMIT_HINT_COLUMNS = ' ⏎ save'.length + 1
 const CLOSE_HINT = 'Close: the × at the top right, or ctrl+x then x'
 const POST_TOOL = 'mcp__decisions__post'
 const RESOLVE_TOOL = 'mcp__decisions__resolve'
@@ -108,16 +109,21 @@ export const merge = (list: Decision[], posted: Posted[]): Decision[] => {
   return next
 }
 
+export const hasReply = (decision: Decision) => isAnswered(decision) || Boolean(decision.comment?.trim())
+
 export const compose = (open: Decision[], extra: string): string => {
   const lines = ['Decisions from the pane', '']
-  open.forEach((decision, i) => {
+  const replied = open.filter(hasReply)
+  replied.forEach((decision, i) => {
     lines.push(`${i + 1}. [${groupOf(decision)}] ${decision.title} (id: ${decision.id})`)
     if (decision.recommendation) lines.push(`   Recommendation: ${decision.recommendation}`)
-    if (decision.ask !== undefined) lines.push(`   Answer: ${decision.answer?.trim() || 'No answer'}`)
+    if (decision.ask !== undefined && decision.answer?.trim()) lines.push(`   Answer: ${decision.answer.trim()}`)
     if (decision.comment?.trim()) lines.push(`   Comment: ${decision.comment.trim()}`)
     lines.push('')
   })
   if (extra.trim()) lines.push('Anything else:', extra.trim(), '')
+  const waiting = open.filter(one => !isAnswered(one)).length
+  if (waiting > 0) lines.push(`${waiting} unanswered ${waiting === 1 ? 'decision stays' : 'decisions stay'} open in the pane.`)
 
   return lines.join('\n').trimEnd()
 }
@@ -131,8 +137,26 @@ export const toolRowCount = (input: unknown, field: string) => {
   return Array.isArray(list) ? list.length : 0
 }
 
+export const wrappedLines = (text: string, columns: number) => {
+  const width = Math.max(10, columns)
+  let lines = 1
+  let used = 0
+  for (const word of text.split(' ')) {
+    const needed = used === 0 ? word.length : used + 1 + word.length
+    if (needed <= width) {
+      used = needed
+      continue
+    }
+    lines += used === 0 ? 0 : 1
+    lines += Math.floor(Math.max(0, word.length - 1) / width)
+    used = word.length % width || width
+  }
+
+  return lines
+}
+
 export const fieldRows = (text: string, columns: number, min = 1) =>
-  Math.min(MAX_FIELD_ROWS, Math.max(min, Math.ceil((text.length + 1) / Math.max(10, columns))))
+  Math.min(MAX_FIELD_ROWS, Math.max(min, wrappedLines(`${text}  `, columns - SUBMIT_HINT_COLUMNS)))
 
 export const tabKey = (name: string) => `tab:${name}`
 export const optionKey = (id: string, at: number) => `opt:${id}:${at}`
@@ -229,8 +253,13 @@ const send = async ($: EngineInterface) => {
     $.ui.toast('No open decisions to send.')
     return
   }
+  const extra = await read($, note)
+  if (!open.some(hasReply) && !extra.trim()) {
+    $.ui.toast('Answer or comment on a decision first.')
+    return
+  }
   const sent = new Set(open.filter(isAnswered).map(one => one.id))
-  void $.prompt.submit({ text: compose(open, await read($, note)) })
+  void $.prompt.submit({ text: compose(open, extra) })
   await update($, decisions, list =>
     list.map(one => (sent.has(one.id) ? { ...one, status: 'sent' as const } : one)),
   )

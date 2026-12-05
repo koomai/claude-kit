@@ -55,8 +55,9 @@ them as a list in your reply. Then say in one sentence how many you posted.
 ### Read the answers
 
 The answers come as a new message headed "Decisions from the pane". Act on each answer. Then call
-`mcp__decisions__resolve` with the ids that are answered or no longer apply. An answer of
-"No answer" means the user skipped that decision: leave it open.
+`mcp__decisions__resolve` with the ids that are answered or no longer apply. The message
+holds only the decisions the user answered or commented on. A last line counts the unanswered ones;
+they stay open in the pane, so leave them open.
 
 ## Use
 
@@ -70,7 +71,7 @@ The answers come as a new message headed "Decisions from the pane". Act on each 
 - Enter on an option sets the answer and moves to its comment. Enter in a field saves it and moves
   to the next decision.
 - `s` sends your answers to Claude as a prompt headed "Decisions from the pane". Answered decisions
-  move to Sent; unanswered ones stay open.
+  move to Sent. Unanswered ones stay open and are left out of the message.
 - `c` (`Clear`) empties the pane without sending anything, for questions you want to skip.
 
 [`SPEC.md`](SPEC.md) lists every key's behaviour, and `hooks/register.test.tsx` checks it.

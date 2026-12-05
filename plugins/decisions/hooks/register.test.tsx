@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import type { Decision } from '../types'
-import { fieldRows, ringTarget, stopAfter, stopsOf, targetAfterField, targetAfterPick } from './register'
+import { fieldRows, ringTarget, wrappedLines, stopAfter, stopsOf, targetAfterField, targetAfterPick } from './register'
 
 const PANE = {
   plugin: 'decisions',
@@ -158,7 +158,9 @@ test('rule 8: Send submits and moves answered rows to Sent', async ($, on) => {
   expect(text).toContain('[G2] Pick one (id: d)')
   expect(text).toContain('Answer: Two')
   expect(text).toContain('Comment: second is best')
-  expect(text).toContain('Answer: No answer')
+  expect(text).not.toContain('No answer')
+  expect(text).not.toContain('Yes or no?')
+  expect(text).toContain('3 unanswered decisions stay open in the pane.')
   expect(text).toContain('Anything else:\nthanks')
   expect(await stops(ui)).not.toContain('opt:d:0')
   expect(await stops(ui)).toContain('clear')
@@ -223,11 +225,18 @@ test('a long title wraps instead of being cut off', async ($, on) => {
 
 test('a field grows a row for each line of text, up to six', () => {
   expect(fieldRows('', 40)).toBe(1)
-  expect(fieldRows('x'.repeat(39), 40)).toBe(1)
-  expect(fieldRows('x'.repeat(40), 40)).toBe(2)
-  expect(fieldRows('x'.repeat(100), 40)).toBe(3)
+  expect(fieldRows('x'.repeat(30), 40)).toBe(1)
+  expect(fieldRows('x'.repeat(31), 40)).toBe(2)
   expect(fieldRows('x'.repeat(1000), 40)).toBe(6)
   expect(fieldRows('', 40, 2)).toBe(2)
+})
+
+test('a field grows before a word reaches the save hint', () => {
+  expect(wrappedLines('aaaa bbbb', 9)).toBe(1)
+  expect(wrappedLines('aaaa bbbb cc', 10)).toBe(2)
+  expect(wrappedLines('aaaa bbbbbbbbbb', 10)).toBe(2)
+  expect(fieldRows('what is happening here when I type abc', 48)).toBe(1)
+  expect(fieldRows('what is happening here when I type abcd', 48)).toBe(2)
 })
 
 test('rule 13: Clear empties the pane and sends nothing', async ($, on) => {
@@ -238,5 +247,13 @@ test('rule 13: Clear empties the pane and sends nothing', async ($, on) => {
   expect(submitted).toEqual([])
   expect(await stops(ui)).toEqual([])
   expect(await ui.find({ type: 'Text', text: /No open decisions/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('Send with nothing answered sends nothing', async ($, on) => {
+  const { ui, submitted } = await setup($, on)
+  await ui.press({ key: 'send' })
+  expect(submitted).toEqual([])
+  expect(await stops(ui)).toContain('opt:a:0')
   await ui.unmount()
 })
