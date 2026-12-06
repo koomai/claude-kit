@@ -41,6 +41,13 @@ them on `:root`: `--surface`, `--sunken`, `--line`, `--line-strong`, `--ink`, `-
 
 ## 2. Page structure
 
+- Directly under the `h1`, one muted line with the time of this publish:
+  `<p class="updated" data-updated="2026-11-20T22:32:00Z">Last updated at 22:32 20 Nov 2026 UTC</p>`.
+  Take the time from `date -u +%Y-%m-%dT%H:%M:%SZ` just before each publish, and write the same
+  time in UTC as the text, so the line reads right before any script runs. Inline
+  `scripts/updated.js` from this skill's directory in a `<script>` at the end of the page; it
+  rewrites the line in the viewer's own time zone, for example "Last updated at 09:32am 21 Nov 2026
+  AEDT". Style it at 14px in `--ink-2`. Update the time on every republish.
 - Real `h2`/`h3` headings that name their subject flatly. No slogan headings ("Three locks, one at
   each level").
 - Tables for comparisons and decisions. A `dl` for paired facts.
@@ -189,5 +196,6 @@ catches these:
 
 - No horizontal scroll and no console errors.
 - The decisions table answers, copies and keeps its draft across a reload.
+- The "Last updated" line shows the time of this publish in the browser's time zone.
 
 If the browser fails to start or load the page, stop and tell the user what broke.
