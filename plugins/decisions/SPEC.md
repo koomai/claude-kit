@@ -17,7 +17,7 @@ Top to bottom, for the tab on show:
 
 1. Tabs: `All`, then one per group in the order groups were first posted. At most 9.
 2. Each decision in the tab, in posted order, always drawn in full:
-   - Title line: `○` (open) or `●` (answered), the title, the answer in green, `· comment` when it
+   - Title line: `○` (open) or `●` (answered: an option picked or a comment written), the title, the answer in green, `· comment` when it
      has one. Not a stop.
    - Recommendation, dim. Not a stop.
    - Answer: one button per option (`ok`, `yesno`, `choice`), or an Answer field (`text`).
@@ -51,7 +51,8 @@ A stop is a tab, an option, a field or a button. The order of stops is the order
 
 ## Sending
 
-`Send answers (n/m)` counts the answered decisions out of the open ones. Sending submits a prompt headed
+`Send answers (n/m)` counts the answered decisions out of the open ones. A comment alone answers a
+decision. Sending submits a prompt headed
 "Decisions from the pane" that holds only the decisions with an answer or a comment, then
 `Anything else`, then one line counting the unanswered decisions that stay open. Answered decisions
 move to Sent and leave the list. Unanswered ones stay open. With nothing answered, commented or

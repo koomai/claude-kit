@@ -23,7 +23,7 @@ const ASKS = ['ok', 'yesno', 'choice', 'text'] as const
 
 const GUIDANCE = `## Decisions pane
 
-The person sees open decisions in a pane beside the chat, where they answer and comment. Whenever a turn leaves questions for the person (anything you would otherwise list as "still waiting on you", confirmations to test, choices to make), post each one with the mcp__decisions__post tool instead of writing the list in your reply; one sentence saying how many you posted is enough. Give every decision a short stable id, reuse it when you ask the same thing again, and put related ones in the same group. When an answer arrives or a question no longer applies, close it with mcp__decisions__resolve. Answers come back as a prompt headed "Decisions from the pane".`
+The person sees open decisions in a pane beside the chat, where they answer and comment. Whenever a turn leaves questions for the person (anything you would otherwise list as "still waiting on you", confirmations to test, choices to make), post each one with the mcp__decisions__post tool instead of writing the list in your reply; one sentence saying how many you posted is enough. Give every decision a short stable id, reuse it when you ask the same thing again, and put related ones in the same group. A comment without a picked option is an answer too. When an answer arrives or a question no longer applies, close it with mcp__decisions__resolve. To follow up on an answer, post a new decision with a new id. Answers come back as a prompt headed "Decisions from the pane".`
 
 const POST_SCHEMA = {
   type: 'object',
@@ -69,8 +69,7 @@ export const optionsFor = (decision: Decision): string[] => {
 
 const groupOf = (decision: Decision) => decision.group?.trim() || 'Other'
 
-const isAnswered = (decision: Decision) =>
-  Boolean(decision.answer?.trim() || (decision.ask === undefined && decision.comment?.trim()))
+const isAnswered = (decision: Decision) => Boolean(decision.answer?.trim() || decision.comment?.trim())
 
 const asPosted = (raw: unknown): Posted | undefined => {
   if (typeof raw !== 'object' || raw === null) return undefined
@@ -101,6 +100,10 @@ export const merge = (list: Decision[], posted: Posted[]): Decision[] => {
       next.push(fresh)
       continue
     }
+    if (kept.status === 'sent') {
+      next[at] = fresh
+      continue
+    }
     const options = optionsFor(fresh)
     const isAnswerValid = fresh.ask === 'text' || options.includes(kept.answer ?? '')
     next[at] = { ...fresh, answer: isAnswerValid ? kept.answer : undefined, comment: kept.comment }
@@ -109,11 +112,9 @@ export const merge = (list: Decision[], posted: Posted[]): Decision[] => {
   return next
 }
 
-export const hasReply = (decision: Decision) => isAnswered(decision) || Boolean(decision.comment?.trim())
-
 export const compose = (open: Decision[], extra: string): string => {
   const lines = ['Decisions from the pane', '']
-  const replied = open.filter(hasReply)
+  const replied = open.filter(isAnswered)
   replied.forEach((decision, i) => {
     lines.push(`${i + 1}. [${groupOf(decision)}] ${decision.title} (id: ${decision.id})`)
     if (decision.recommendation) lines.push(`   Recommendation: ${decision.recommendation}`)
@@ -254,7 +255,7 @@ const send = async ($: EngineInterface) => {
     return
   }
   const extra = await read($, note)
-  if (!open.some(hasReply) && !extra.trim()) {
+  if (!open.some(isAnswered) && !extra.trim()) {
     $.ui.toast('Answer or comment on a decision first.')
     return
   }
@@ -405,6 +406,114 @@ export const register: Register = on => {
     const width = Math.max(20, e.props.bodyColumns)
     const noteKey = fieldKey(NOTE, revs)
     const noteText = await read($, note)
+    const countOf = (name: string) => (name === ALL ? open.length : open.filter(one => groupOf(one) === name).length)
+
+    if (e.surface !== 'terminal') {
+      return (
+        <Box flexDirection="column" width="100%" gap="md">
+          {tabs.length > 0 && (
+            <Box flexDirection="row" flexWrap="wrap" gap="sm">
+              {tabs.map(name => (
+                <Button key={tabKey(name)} variant={name === active ? 'primary' : 'secondary'} onPress={() => showTab($, name)}>
+                  {`${name} · ${countOf(name)}`}
+                </Button>
+              ))}
+            </Box>
+          )}
+
+          {open.length === 0 && <Text dimColor>No open decisions.</Text>}
+
+          {shown.map(decision => {
+            const answer = decision.answer?.trim()
+            const answered = isAnswered(decision)
+            const answerKey = fieldKey(answerBase(decision.id), revs)
+            const commentKey = fieldKey(commentBase(decision.id), revs)
+
+            return (
+              <Box
+                key={`box:${decision.id}`}
+                flexDirection="column"
+                gap="sm"
+                padding="md"
+                borderStyle="round"
+                borderColor={answered ? 'success' : undefined}
+                borderDimColor={!answered}
+              >
+                <Text size="heading" weight="semibold" wrap="wrap">{decision.title}</Text>
+                {answered && (
+                  <Text size="footnote" color="success">
+                    {answer && decision.ask !== 'text' ? `Answered: ${answer}` : 'Answered'}
+                    {decision.ask !== 'text' && decision.comment?.trim() ? ' · with a comment' : ''}
+                  </Text>
+                )}
+                {decision.recommendation && <Text dimColor wrap="wrap">{decision.recommendation}</Text>}
+                {optionsFor(decision).length > 0 && (
+                  <Box flexDirection="row" flexWrap="wrap" gap="sm">
+                    {optionsFor(decision).map((value, at) => (
+                      <Button
+                        key={optionKey(decision.id, at)}
+                        variant={value === answer ? 'primary' : 'secondary'}
+                        onPress={() => pickOption($, decision.id, value)}
+                      >
+                        {value}
+                      </Button>
+                    ))}
+                  </Box>
+                )}
+                {decision.ask === 'text' ? (
+                  <Input
+                    key={answerKey}
+                    label="Answer"
+                    rows={3}
+                    value={decision.answer ?? ''}
+                    submitLabel="Save"
+                    onInput={value => onFieldInput($, answerKey, value)}
+                    onSubmit={value => onFieldSubmit($, answerKey, value)}
+                  />
+                ) : (
+                  <Input
+                    key={commentKey}
+                    label="Comment"
+                    placeholder="Optional"
+                    rows={2}
+                    value={decision.comment ?? ''}
+                    submitLabel="Save"
+                    onInput={value => onFieldInput($, commentKey, value)}
+                    onSubmit={value => onFieldSubmit($, commentKey, value)}
+                  />
+                )}
+              </Box>
+            )
+          })}
+
+          {open.length > 0 && (
+            <Input
+              key={noteKey}
+              label="Anything else"
+              placeholder="Optional"
+              rows={2}
+              value={noteText}
+              submitLabel="Save"
+              onInput={value => onFieldInput($, noteKey, value)}
+              onSubmit={value => onFieldSubmit($, noteKey, value)}
+            />
+          )}
+
+          <Box flexDirection="row" gap="sm">
+            {open.length > 0 && (
+              <Button key="send" variant="primary" onPress={() => send($)}>
+                {`Send answers (${open.filter(isAnswered).length}/${open.length})`}
+              </Button>
+            )}
+            {list.length > 0 && (
+              <Button key="clear" variant="secondary" onPress={() => clearAll($)}>
+                Clear
+              </Button>
+            )}
+          </Box>
+        </Box>
+      )
+    }
 
     return (
       <Box flexDirection="column" width={width}>

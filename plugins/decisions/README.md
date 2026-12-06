@@ -44,7 +44,8 @@ them as a list in your reply. Then say in one sentence how many you posted.
 
 - Post anything the user must answer, confirm, test or choose before you can go on.
 - Give each decision a short `id` that stays the same. Post the same `id` again to change a
-  decision; its answer and comment are kept.
+  decision that is still open; its answer and comment are kept. To follow up on an answer, post a
+  new decision with a new `id`, even when it repeats the question.
 - Put related decisions in the same `group`. Each group is a tab in the pane.
 - Write the `title` as one line that makes sense without the conversation. Put your recommendation
   or the context the user needs in `recommendation`.
@@ -56,8 +57,9 @@ them as a list in your reply. Then say in one sentence how many you posted.
 
 The answers come as a new message headed "Decisions from the pane". Act on each answer. Then call
 `mcp__decisions__resolve` with the ids that are answered or no longer apply. The message
-holds only the decisions the user answered or commented on. A last line counts the unanswered ones;
-they stay open in the pane, so leave them open.
+holds only the decisions the user answered or commented on. A comment without a picked option is an
+answer too: reply to it, and post a new decision if you still need a choice. A last line counts the
+unanswered ones; they stay open in the pane, so leave them open.
 
 ## Use
 

@@ -257,3 +257,26 @@ test('Send with nothing answered sends nothing', async ($, on) => {
   expect(await stops(ui)).toContain('opt:a:0')
   await ui.unmount()
 })
+
+test('a comment alone answers a decision, and a repost of a sent one starts fresh', async ($, on) => {
+  const { ui, submitted } = await setup($, on)
+  await ui.input({ key: 'cmt:a#0', text: 'explain first' })
+  await ui.press({ key: 'send' })
+  expect(submitted[0]).toContain('Comment: explain first')
+  expect(await stops(ui)).not.toContain('opt:a:0')
+  await callTool($, { tool: 'mcp__decisions__post', decisions: [POSTED[0]] })
+  expect(await stops(ui)).toContain('opt:a:0')
+  expect(await ui.find({ type: 'Text', text: /explain first/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('desktop draws cards with the same stops and no terminal close hint', async ($, on) => {
+  const { ui } = await setup($, on)
+  await ui.unmount()
+  const desk = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await stops(desk)).toEqual(ALL_STOPS)
+  expect(await desk.find({ type: 'Text', text: /ctrl\+x/ })).toBeUndefined()
+  await desk.press({ key: 'opt:a:0' })
+  expect((await desk.find({ type: 'Text', text: /Answered: Yes/ }))?.text).toContain('Answered: Yes')
+  await desk.unmount()
+})
