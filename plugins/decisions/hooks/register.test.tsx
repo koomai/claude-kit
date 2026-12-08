@@ -225,8 +225,8 @@ test('a long title wraps instead of being cut off', async ($, on) => {
 
 test('a field grows a row for each line of text, up to six', () => {
   expect(fieldRows('', 40)).toBe(1)
-  expect(fieldRows('x'.repeat(30), 40)).toBe(1)
-  expect(fieldRows('x'.repeat(31), 40)).toBe(2)
+  expect(fieldRows('x'.repeat(11), 40)).toBe(1)
+  expect(fieldRows('x'.repeat(12), 40)).toBe(2)
   expect(fieldRows('x'.repeat(1000), 40)).toBe(6)
   expect(fieldRows('', 40, 2)).toBe(2)
 })
@@ -235,8 +235,13 @@ test('a field grows before a word reaches the save hint', () => {
   expect(wrappedLines('aaaa bbbb', 9)).toBe(1)
   expect(wrappedLines('aaaa bbbb cc', 10)).toBe(2)
   expect(wrappedLines('aaaa bbbbbbbbbb', 10)).toBe(2)
-  expect(fieldRows('what is happening here when I type abc', 48)).toBe(1)
-  expect(fieldRows('what is happening here when I type abcd', 48)).toBe(2)
+})
+
+test('a field counts rows beside the two-row save hint, so no line scrolls out of sight', () => {
+  const typed = 'I am typing something here now watch what happens when it wraps to the second line this o now suddenly'
+  expect(fieldRows('I am typing something here now watch what', 75)).toBe(1)
+  expect(fieldRows('I am typing something here now watch what happens', 75)).toBe(2)
+  expect(fieldRows(typed, 75)).toBe(3)
 })
 
 test('rule 13: Clear empties the pane and sends nothing', async ($, on) => {
