@@ -156,8 +156,11 @@ export const wrappedLines = (text: string, columns: number) => {
   return lines
 }
 
-export const fieldRows = (text: string, columns: number, min = 1) =>
-  Math.min(MAX_FIELD_ROWS, Math.max(min, wrappedLines(`${text}  `, columns - SUBMIT_HINT_COLUMNS)))
+export const fieldRows = (text: string, columns: number, min = 1) => {
+  const lines = `${text}  `.split('\n').reduce((sum, line) => sum + wrappedLines(line, columns - SUBMIT_HINT_COLUMNS), 0)
+
+  return Math.min(MAX_FIELD_ROWS, Math.max(min, lines))
+}
 
 export const tabKey = (name: string) => `tab:${name}`
 export const optionKey = (id: string, at: number) => `opt:${id}:${at}`

@@ -244,6 +244,12 @@ test('a field counts rows beside the two-row save hint, so no line scrolls out o
   expect(fieldRows(typed, 75)).toBe(3)
 })
 
+test('a field counts a row for each line break', () => {
+  expect(fieldRows('make sure you include this in docs/\n', 75)).toBe(2)
+  expect(fieldRows('one\ntwo\nthree', 75)).toBe(3)
+  expect(fieldRows('one\n\n\n\n\n\n\neight', 75)).toBe(6)
+})
+
 test('rule 13: Clear empties the pane and sends nothing', async ($, on) => {
   const { ui, submitted } = await setup($, on)
   await ui.press({ key: 'opt:a:0' })
